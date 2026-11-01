@@ -1,0 +1,52 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Environment
+.env
+*.env
+
+# Cache
+cache/
+*.graphml
+*.pkl
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Alembic
+alembic/versions/*.py
+
+# Data files
+data/raw/
+data/processed/
+*.tif
+*.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.geojson
+
+# Models
+models/*.pkl
+models/*.joblib
