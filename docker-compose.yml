@@ -23,9 +23,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     container_name: flood_resilience_backend
-    env_file:
-      - ./backend/.env
     environment:
+      DATA_ADMIN_API_KEY: ${DATA_ADMIN_API_KEY:-}
       DATABASE_URL: postgresql+asyncpg://postgres:password@db:5432/flood_resilience
     ports:
       - "8000:8000"
@@ -36,10 +35,8 @@ services:
       db:
         condition: service_healthy
     command: >
-      uvicorn main:app
-        --host 0.0.0.0
-        --port 8000
-        --reload
+      sh -c "alembic upgrade head &&
+             uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
 
 volumes:
   pgdata:

@@ -13,8 +13,10 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import require_data_admin
 from app.core.database import get_db
 from app.schemas.road_network import (
+    GraphBuildRequest,
     GraphSummaryResponse,
     RouteRequest,
     RouteResponse,
@@ -29,6 +31,23 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 # Graph meta
 # ---------------------------------------------------------------------------
+
+@router.post(
+    "/build",
+    response_model=GraphSummaryResponse,
+    summary="Download and cache the OSM road graph for an area",
+)
+async def build_graph(
+    body: GraphBuildRequest = GraphBuildRequest(),
+    _: None = Depends(require_data_admin),
+    db: AsyncSession = Depends(get_db),
+) -> GraphSummaryResponse:
+    """Explicitly fetch drivable roads from OpenStreetMap for the selected area."""
+    service = RoadNetworkService(db)
+    try:
+        return await service.build_graph(body.bbox)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get(
@@ -133,11 +152,9 @@ async def critical_roads(
 ) -> CriticalRoadsResponse:
     """
     Return the top-N most critical road segments ranked by a composite score
-    that combines:
-    - Flood susceptibility
-    - Network betweenness centrality
-    - Impact on hospital accessibility
-    - Number of affected origin locations
+    based on available risk scores and network betweenness centrality.
+    Hospital impact and affected-origin counts are null until suitable
+    facility/origin analysis data is available.
     """
     service = RoadNetworkService(db)
     return await service.get_critical_roads(top_n=top_n)

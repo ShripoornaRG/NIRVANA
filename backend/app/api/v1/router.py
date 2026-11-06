@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     susceptibility,
     optimization,
     reports,
+    geospatial,
 )
 
 api_router = APIRouter()
@@ -58,4 +59,10 @@ api_router.include_router(
     reports.router,
     prefix="/reports",
     tags=["Reports & Export"],
+)
+
+api_router.include_router(
+    geospatial.router,
+    prefix="/geospatial",
+    tags=["Geospatial Analysis"],
 )

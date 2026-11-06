@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ---------------------------------------------------------------------------
@@ -24,12 +24,38 @@ class GraphSummaryResponse(BaseModel):
     crs: str = Field("EPSG:4326", description="Coordinate reference system")
 
 
+class GraphBuildRequest(BaseModel):
+    bbox: tuple[float, float, float, float] | None = Field(
+        None,
+        description="Optional bbox: lat_min,lon_min,lat_max,lon_max; defaults to study area.",
+    )
+
+    @field_validator("bbox")
+    @classmethod
+    def validate_bbox(
+        cls, value: tuple[float, float, float, float] | None
+    ) -> tuple[float, float, float, float] | None:
+        if value is None:
+            return value
+        lat_min, lon_min, lat_max, lon_max = value
+        if not (
+            -90 <= lat_min < lat_max <= 90
+            and -180 <= lon_min < lon_max <= 180
+            and lat_max - lat_min <= 0.5
+            and lon_max - lon_min <= 0.5
+        ):
+            raise ValueError("bbox must be ordered and cover no more than 0.5 degrees per side.")
+        return value
+
+
 # ---------------------------------------------------------------------------
 # Routing
 # ---------------------------------------------------------------------------
 
 
 class LatLon(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     lat: float = Field(..., ge=-90, le=90)
     lon: float = Field(..., ge=-180, le=180)
 
@@ -64,7 +90,7 @@ class RoadSegmentResponse(BaseModel):
     road_class: str | None = None
     length_m: float
     travel_time_s: float
-    flood_risk_score: float = Field(..., ge=0.0, le=1.0)
+    flood_risk_score: float | None = Field(None, ge=0.0, le=1.0)
     centrality_score: float | None = None
     geometry: dict[str, Any]  # GeoJSON LineString
 
@@ -79,21 +105,15 @@ class CriticalRoadEntry(BaseModel):
     segment_id: int
     name: str | None
     composite_score: float
-    flood_risk_score: float
+    flood_risk_score: float | None
     centrality_score: float
-    affected_origins: int
-    hospital_impact: float
+    affected_origins: int | None
+    hospital_impact: float | None
     geometry: dict[str, Any]
 
 
 class CriticalRoadsResponse(BaseModel):
     roads: list[CriticalRoadEntry]
     ranking_factors: list[str] = Field(
-        default=[
-            "flood_susceptibility",
-            "betweenness_centrality",
-            "hospital_accessibility_impact",
-            "affected_origins",
-            "alternative_route_availability",
-        ]
+        default=["flood_susceptibility", "betweenness_centrality"]
     )

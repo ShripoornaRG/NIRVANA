@@ -6,7 +6,7 @@ Allows users to export data and generate summaries.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,4 +50,35 @@ async def export_scenario(
 ) -> StreamingResponse:
     """Download the results of a previously run simulation scenario as JSON."""
     service = ReportsService(db)
-    return await service.export_scenario(scenario_id)
+    try:
+        return await service.export_scenario(scenario_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get(
+    "/export/layer/{layer_id}",
+    summary="Export a map layer as GeoJSON",
+)
+async def export_layer(
+    layer_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download any supported map layer as GeoJSON."""
+    service = ReportsService(db)
+    try:
+        return await service.export_geojson(layer_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get(
+    "/summary",
+    summary="Generate a documented scenario summary as JSON",
+)
+async def export_summary(
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download network metrics, scenario outputs, and documented assumptions."""
+    service = ReportsService(db)
+    return await service.export_summary()

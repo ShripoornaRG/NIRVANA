@@ -97,7 +97,10 @@ async def run_simulation(
     - Comparison metrics vs. normal conditions
     """
     service = FloodSimulationService(db)
-    result = await service.run_simulation(body)
+    try:
+        result = await service.run_simulation(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if result is None:
         raise HTTPException(status_code=422, detail="Simulation could not be executed with the given parameters.")
     return result

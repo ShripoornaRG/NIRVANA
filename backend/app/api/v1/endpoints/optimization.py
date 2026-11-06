@@ -10,14 +10,31 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.api.dependencies import require_data_admin
 from app.schemas.optimization import (
+    Intervention,
     InterventionCatalogueResponse,
+    InterventionCreate,
     OptimizationRequest,
     OptimizationResult,
 )
 from app.services.optimization_service import OptimizationService
 
 router = APIRouter()
+
+@router.post(
+    "/interventions",
+    response_model=Intervention,
+    summary="Add an intervention candidate",
+)
+async def create_intervention(
+    body: InterventionCreate,
+    _: None = Depends(require_data_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Intervention:
+    """Create a candidate with its cost, target roads, and optional map point."""
+    service = OptimizationService(db)
+    return await service.create_intervention(body)
 
 
 @router.get(

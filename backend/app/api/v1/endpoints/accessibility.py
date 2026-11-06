@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -45,7 +45,10 @@ async def analyze_accessibility(
     - Percentage of origins within threshold
     """
     service = AccessibilityService(db)
-    return await service.analyze(body)
+    try:
+        return await service.analyze(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get(
@@ -65,4 +68,7 @@ async def accessibility_summary(
     across all four disruption scenarios.  Useful for the dashboard comparison view.
     """
     service = AccessibilityService(db)
-    return await service.summary_across_scenarios(facility_type=facility_type)
+    try:
+        return await service.summary_across_scenarios(facility_type=facility_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

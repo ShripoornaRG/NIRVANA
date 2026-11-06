@@ -59,8 +59,8 @@ class SimulationMetrics(BaseModel):
     disconnected_nodes: int
     average_travel_time_increase_s: float
     average_distance_increase_m: float
-    hospital_accessibility_pct: float = Field(
-        ..., description="Percentage of origins that can still reach a hospital"
+    hospital_accessibility_pct: float | None = Field(
+        None, description="Percentage of sampled road nodes that can still reach a hospital; null when facility data is unavailable"
     )
     unreachable_origins: int
 

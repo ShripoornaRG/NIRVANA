@@ -6,14 +6,16 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class AccessibilityRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+
     scenario: Literal["normal", "mild", "moderate", "severe"] = "normal"
     facility_type: str = Field("hospital", description="hospital | fire_station | clinic")
     travel_time_threshold_s: float = Field(
-        900.0, description="Travel time threshold in seconds (default 15 min)"
+        900.0, gt=0, description="Travel time threshold in seconds (default 15 min)"
     )
 
 
@@ -37,9 +39,9 @@ class AccessibilityResult(BaseModel):
 
 class ScenarioAccessibilitySummary(BaseModel):
     scenario: str
-    avg_travel_time_s: float
+    avg_travel_time_s: float | None
     unreachable_count: int
-    pct_within_threshold: float
+    pct_within_threshold: float | None
     hospital_count_accessible: int
 
 

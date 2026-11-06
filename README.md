@@ -531,6 +531,56 @@ Use PostgreSQL and PostGIS to store geographical information, road data, model o
 
 ---
 
+## Backend data and API workflow
+
+The backend exposes the non-ML analysis pipeline through FastAPI. Start the
+PostGIS database and API with `docker compose up --build`; the backend applies
+the Alembic schema migration before starting. The API documentation is available
+at `http://localhost:8000/docs`.
+
+1. Configure `DATA_ADMIN_API_KEY` in the environment before starting the
+   backend. This key is required in the `X-Data-Admin-Key` header for data
+   imports and OSM graph downloads. These operations are disabled when no key
+   is configured.
+2. Build the drivable study-area graph with
+   `POST /api/v1/network/build`. With no request body, the configured
+   `STUDY_AREA_BBOX` is used. The graph is cached at
+   `cache/bengaluru.graphml` relative to the backend working directory (the
+   Compose cache volume persists it), and graph edges are upserted to
+   `road_segments` with stable segment IDs.
+   OpenStreetMap road features are then available from
+   `GET /api/v1/map/layers/roads`; routes use `POST /api/v1/network/route`.
+3. Import validated GeoJSON layers through
+   `POST /api/v1/map/layers/{layer_id}/import`. The request contains `source`,
+   `license`, and a `features` array. Supported layers are flood locations,
+   stormwater drains, water bodies, facilities, elevation zones, and land use.
+   Imports are append-only and limited to 10,000 features per request. Geometry
+   is validated as WGS 84 (EPSG:4326), and source/license metadata is retained.
+   Candidate interventions can be created through the protected
+   `POST /api/v1/optimization/interventions` endpoint.
+4. The map API returns the imported PostGIS layers and the cached OSM road graph.
+   Simulation and accessibility APIs use the graph plus available facility
+   locations; when facility data is missing, hospital accessibility is reported
+   as unavailable rather than as a fabricated 100% score. Representative
+   origins are sampled from graph nodes because population/ward data is not
+   assumed.
+   `POST /api/v1/geospatial/point-analysis` reports nearby historical flood
+   locations, geodesic distance to drains and water bodies, and any intersecting
+   elevation or land-use class. Rainfall and slope are reported unavailable
+   until validated raster inputs are supplied.
+5. Candidate interventions and their target road-segment IDs are stored in the
+   `interventions` table. Greedy and integer-programming optimization maximize
+   covered target segments under the budget. This is a transparent planning
+   proxy, not a validated estimate of hydraulic flood reduction or travel-time
+   benefit. Latest scenario results can be exported as JSON, and map layers as
+   GeoJSON or road attributes as CSV.
+
+The susceptibility model and its training/evaluation workflow remain separate.
+No live flood forecasting, rainfall integration, or ML prediction behavior is
+implied by the road-disruption simulations.
+
+---
+
 # 9. Proposed Implementation Roadmap
 
 ## Phase 1 — Project Setup and Data Collection

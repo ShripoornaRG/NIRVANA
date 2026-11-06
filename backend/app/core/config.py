@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Bengaluru Flood Resilience API"
     APP_VERSION: str = "0.1.0"
     DEBUG: bool = False
+    DATA_ADMIN_API_KEY: str | None = None
 
     # ── Database ──────────────────────────────────────────────────────────────
     DATABASE_URL: str = (
