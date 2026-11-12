@@ -117,8 +117,11 @@ class MLService:
         grid = self.grid_df
         if grid.empty:
             return None
-        d = (grid["lat"] - lat) ** 2 + (grid["lon"] - lon) ** 2
-        return grid.iloc[int(d.idxmin())]
+        if not hasattr(self, "_grid_coords"):
+            self._grid_coords = np.column_stack((grid["lat"].to_numpy(), grid["lon"].to_numpy()))
+        dists = (self._grid_coords[:, 0] - lat) ** 2 + (self._grid_coords[:, 1] - lon) ** 2
+        idx = int(np.argmin(dists))
+        return grid.iloc[idx]
 
     def predict_location(
         self,
@@ -420,17 +423,25 @@ class MLService:
 
     def score_road_edge(self, lat_mid: float, lon_mid: float, rain_mm: float = 100.0) -> float:
         """Assign a flood risk score in [0, 1] to a road segment from its spatial location."""
+        if not hasattr(self, "_edge_cache"):
+            self._edge_cache = {}
+        cache_key = (round(lat_mid, 4), round(lon_mid, 4), int(rain_mm))
+        if cache_key in self._edge_cache:
+            return self._edge_cache[cache_key]
+
         cell = self.get_nearest_cell(lat_mid, lon_mid)
         if cell is None:
             return 0.05
         cell_id = cell["cell_id"]
         scores = self.scores_df
+        val = 0.05
         if not scores.empty and "cell_id" in scores.columns:
             target_rain = min([50, 100, 150, 200], key=lambda x: abs(x - rain_mm))
             matched = scores[(scores["cell_id"] == cell_id) & (scores["scenario_rain_24h_mm"] == target_rain)]
             if not matched.empty:
-                return float(matched.iloc[0].get("flood_probability", 0.05))
-        return 0.05
+                val = float(matched.iloc[0].get("flood_probability", 0.05))
+        self._edge_cache[cache_key] = val
+        return val
 
 
 ml_service = MLService.get_instance()

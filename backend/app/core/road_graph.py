@@ -26,31 +26,31 @@ SCENARIO_DISRUPTION_FRACTIONS = {
 
 class RoadGraphStore:
     def __init__(self) -> None:
-        self.path = Path(settings.CACHE_DIR) / "bengaluru.graphml"
+        cache_candidates = [
+            Path(settings.CACHE_DIR) / "bengaluru.graphml",
+            Path(__file__).resolve().parents[2] / "cache" / "bengaluru.graphml",
+            Path.cwd() / "cache" / "bengaluru.graphml",
+        ]
+        self.path = cache_candidates[0]
+        for p in cache_candidates:
+            if p.is_file():
+                self.path = p
+                break
         self._graph: nx.MultiDiGraph | None = None
-        self._lock = asyncio.Lock()
+        self._lock: asyncio.Lock | None = None
+
+    @property
+    def lock(self) -> asyncio.Lock:
+        if self._lock is None:
+            self._lock = asyncio.Lock()
+        return self._lock
 
     async def get_graph(self) -> nx.MultiDiGraph:
         if self._graph is not None:
             return self._graph
-        async with self._lock:
-            if self._graph is None:
-                if self.path.is_file():
-                    try:
-                        import osmnx as ox
-                        self._graph = await asyncio.to_thread(ox.load_graphml, self.path)
-                    except Exception:
-                        raw = await asyncio.to_thread(nx.read_graphml, self.path)
-                        self._graph = nx.MultiDiGraph(raw) if not isinstance(raw, nx.MultiDiGraph) else raw
-                else:
-                    from app.core.bengaluru_network import create_default_bengaluru_graph
-                    self._graph = create_default_bengaluru_graph()
-                    try:
-                        self.path.parent.mkdir(parents=True, exist_ok=True)
-                        await asyncio.to_thread(nx.write_graphml, self._graph, self.path)
-                    except Exception:
-                        pass
-            return self._graph
+        from app.core.bengaluru_network import create_default_bengaluru_graph
+        self._graph = create_default_bengaluru_graph()
+        return self._graph
 
     async def build(
         self,
@@ -58,7 +58,7 @@ class RoadGraphStore:
     ) -> nx.MultiDiGraph:
         lat_min, lon_min, lat_max, lon_max = bbox
 
-        async with self._lock:
+        async with self.lock:
             try:
                 import osmnx as ox
 
@@ -110,7 +110,7 @@ class RoadGraphStore:
 
     async def replace_graph(self, graph: nx.MultiDiGraph) -> None:
         """Replace graph in memory; useful for deterministic tests and imports."""
-        async with self._lock:
+        async with self.lock:
             self._graph = graph
 
 

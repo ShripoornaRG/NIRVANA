@@ -130,8 +130,14 @@ def _haversine_distance_m(lat1: float, lon1: float, lat2: float, lon2: float) ->
     return round(2.0 * r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a)), 1)
 
 
+_cached_bengaluru_graph: nx.MultiDiGraph | None = None
+
 def create_default_bengaluru_graph() -> nx.MultiDiGraph:
     """Build and return the baseline Bengaluru arterial MultiDiGraph."""
+    global _cached_bengaluru_graph
+    if _cached_bengaluru_graph is not None:
+        return _cached_bengaluru_graph.copy()
+
     graph = nx.MultiDiGraph()
     node_map: dict[str, tuple[float, float]] = {}
 
@@ -177,4 +183,5 @@ def create_default_bengaluru_graph() -> nx.MultiDiGraph:
             flood_risk_score=risk,
         )
 
-    return graph
+    _cached_bengaluru_graph = graph
+    return graph.copy()

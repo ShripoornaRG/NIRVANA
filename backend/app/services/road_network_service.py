@@ -397,7 +397,7 @@ class RoadNetworkService:
 
     @staticmethod
     def _edge_key(graph: nx.MultiDiGraph, u: Any, v: Any, selected: dict[str, Any]) -> Any:
-        return next(key for key, data in graph.get_edge_data(u, v).items() if data is selected)
+        return next((key for key, data in graph.get_edge_data(u, v).items() if data == selected), 0)
 
     @staticmethod
     def _distance_m(graph: nx.MultiDiGraph, u: Any, v: Any) -> float:

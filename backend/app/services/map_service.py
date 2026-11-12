@@ -123,6 +123,9 @@ class MapService:
         if layer_id == "facilities":
             statement = statement.order_by(Facility.id)
 
+        if getattr(self.db, "is_offline", False):
+            return self._fallback_layer(layer_id, parsed_bbox)
+
         global _db_offline_until
         rows = []
         if time.time() >= _db_offline_until:
@@ -177,6 +180,9 @@ class MapService:
                     func.ST_MakeEnvelope(lon_min, lat_min, lon_max, lat_max, 4326),
                 )
             )
+
+        if getattr(self.db, "is_offline", False):
+            return self._fallback_layer("facilities", parsed_bbox)
 
         rows = []
         try:

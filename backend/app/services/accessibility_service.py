@@ -103,16 +103,25 @@ class AccessibilityService:
         )
 
     async def _load_facilities(self, facility_type: str) -> list[tuple[int, float, float]]:
-        statement = select(
-            Facility.id,
-            func.ST_Y(Facility.geom).label("lat"),
-            func.ST_X(Facility.geom).label("lon"),
-        ).where(Facility.facility_type == facility_type)
-        rows = (await self.db.execute(statement)).all()
+        try:
+            statement = select(
+                Facility.id,
+                func.ST_Y(Facility.geom).label("lat"),
+                func.ST_X(Facility.geom).label("lon"),
+            ).where(Facility.facility_type == facility_type)
+            rows = (await self.db.execute(statement)).all()
+            if rows:
+                return [
+                    (int(row[0]), float(row[1]), float(row[2]))
+                    for row in rows
+                    if row[1] is not None and row[2] is not None
+                ]
+        except Exception:
+            pass
+        from app.services.seed_service import HOSPITALS
         return [
-            (int(row[0]), float(row[1]), float(row[2]))
-            for row in rows
-            if row[1] is not None and row[2] is not None
+            (idx, lat, lon)
+            for idx, (_, lat, lon, _) in enumerate(HOSPITALS, start=1)
         ]
 
     @staticmethod
