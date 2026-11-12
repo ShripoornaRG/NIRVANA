@@ -229,7 +229,11 @@ class RoadNetworkService:
             RoadSegment.flood_risk_score.desc().nullslast(),
             RoadSegment.id,
         ).limit(limit).offset(offset)
-        rows = (await self.db.execute(statement)).mappings().all()
+        rows = []
+        try:
+            rows = (await self.db.execute(statement)).mappings().all()
+        except Exception:
+            rows = []
         if rows:
             return [self._segment_response(row) for row in rows]
         return []
@@ -264,9 +268,12 @@ class RoadNetworkService:
             RoadSegment.centrality_score,
             func.ST_AsGeoJSON(RoadSegment.geom).label("geometry"),
         ).where(RoadSegment.id == segment_id)
-        row = (await self.db.execute(statement)).mappings().first()
-        if row is not None:
-            return self._segment_response(row)
+        try:
+            row = (await self.db.execute(statement)).mappings().first()
+            if row is not None:
+                return self._segment_response(row)
+        except Exception:
+            pass
         return None
 
     async def get_critical_roads(self, top_n: int = 20) -> CriticalRoadsResponse:

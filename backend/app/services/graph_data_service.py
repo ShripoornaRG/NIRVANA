@@ -13,18 +13,22 @@ from app.models.models import RoadSegment
 
 
 async def enrich_graph(graph: nx.MultiDiGraph, db: AsyncSession) -> nx.MultiDiGraph:
-    statement = select(
-        RoadSegment.id,
-        RoadSegment.osm_id,
-        RoadSegment.flood_risk_score,
-        RoadSegment.centrality_score,
-        RoadSegment.composite_score,
-    ).where(
-        (RoadSegment.flood_risk_score.is_not(None))
-        | (RoadSegment.centrality_score.is_not(None))
-        | (RoadSegment.composite_score.is_not(None))
-    )
-    rows = (await db.execute(statement)).all()
+    rows = []
+    try:
+        statement = select(
+            RoadSegment.id,
+            RoadSegment.osm_id,
+            RoadSegment.flood_risk_score,
+            RoadSegment.centrality_score,
+            RoadSegment.composite_score,
+        ).where(
+            (RoadSegment.flood_risk_score.is_not(None))
+            | (RoadSegment.centrality_score.is_not(None))
+            | (RoadSegment.composite_score.is_not(None))
+        )
+        rows = (await db.execute(statement)).all()
+    except Exception:
+        rows = []
     segment_scores: dict[int, dict[str, float]] = {}
     scores: dict[str, dict[str, list[float]]] = defaultdict(
         lambda: defaultdict(list)

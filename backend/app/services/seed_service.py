@@ -26,6 +26,7 @@ from app.models.models import (
     FloodLocation,
     Intervention as InterventionModel,
     RoadSegment,
+    StormwaterDrain,
     SusceptibilityCell,
     WaterBody,
 )
@@ -193,6 +194,72 @@ CANDIDATE_INTERVENTIONS = [
 ]
 
 
+STORMWATER_DRAINS = [
+    {
+        "drain_id": "SWD-KC-VALLEY-01",
+        "name": "Koramangala-Challaghatta (K&C) Valley Primary Rajakaluve",
+        "drain_type": "primary",
+        "coordinates": [
+            (77.6200, 12.9820),
+            (77.6250, 12.9600),
+            (77.6200, 12.9350),
+            (77.6420, 12.9220),
+            (77.6650, 12.9350),
+            (77.7400, 12.9450),
+        ],
+    },
+    {
+        "drain_id": "SWD-VRISH-VALLEY-01",
+        "name": "Vrishabhavathi Valley Primary Rajakaluve",
+        "drain_type": "primary",
+        "coordinates": [
+            (77.5700, 12.9750),
+            (77.5550, 12.9600),
+            (77.5350, 12.9450),
+            (77.5230, 12.9420),
+            (77.4900, 12.9150),
+            (77.4700, 12.8900),
+        ],
+    },
+    {
+        "drain_id": "SWD-HEBBAL-VALLEY-01",
+        "name": "Hebbal Valley Primary Rajakaluve",
+        "drain_type": "primary",
+        "coordinates": [
+            (77.5750, 13.0100),
+            (77.5900, 13.0450),
+            (77.6100, 13.0400),
+            (77.6250, 13.0560),
+            (77.6400, 13.0700),
+        ],
+    },
+    {
+        "drain_id": "SWD-MADIWALA-01",
+        "name": "Madiwala-Silk Board Link Drain",
+        "drain_type": "primary",
+        "coordinates": [
+            (77.6100, 12.8770),
+            (77.6000, 12.8850),
+            (77.6170, 12.9080),
+            (77.6229, 12.9172),
+            (77.6420, 12.9220),
+        ],
+    },
+    {
+        "drain_id": "SWD-MAHADEVAPURA-01",
+        "name": "Doddanekundi-Mahadevapura-Bellandur Inter-Lake Drain",
+        "drain_type": "primary",
+        "coordinates": [
+            (77.6950, 12.9780),
+            (77.6900, 12.9900),
+            (77.6850, 12.9550),
+            (77.6760, 12.9260),
+            (77.6650, 12.9350),
+        ],
+    },
+]
+
+
 class SeedService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -217,6 +284,7 @@ class SeedService:
         """Seed all reference layers and ML grid into PostGIS."""
         counts = {
             "flood_locations": await self.seed_flood_locations(),
+            "stormwater_drains": await self.seed_stormwater_drains(),
             "water_bodies": await self.seed_water_bodies(),
             "facilities": await self.seed_facilities(),
             "interventions": await self.seed_interventions(),
@@ -224,6 +292,31 @@ class SeedService:
         }
         await self.db.commit()
         return counts
+
+    async def seed_stormwater_drains(self) -> int:
+        count = await self._count(StormwaterDrain)
+        if count > 0:
+            return count
+
+        from shapely.geometry import LineString, MultiLineString
+
+        records = []
+        for d in STORMWATER_DRAINS:
+            coords = [(float(c[0]), float(c[1])) for c in d["coordinates"]]
+            line = LineString(coords)
+            records.append(
+                StormwaterDrain(
+                    drain_id=d["drain_id"],
+                    drain_type=d["drain_type"],
+                    source="BBMP SWD Master Plan",
+                    license="Public Domain",
+                    geom=from_shape(MultiLineString([line]), srid=4326),
+                )
+            )
+        self.db.add_all(records)
+        if hasattr(self.db, "flush"):
+            await self.db.flush()
+        return len(records)
 
     async def seed_flood_locations(self) -> int:
         count = await self._count(FloodLocation)

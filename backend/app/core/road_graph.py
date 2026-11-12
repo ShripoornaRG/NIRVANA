@@ -34,11 +34,20 @@ class RoadGraphStore:
         async with self._lock:
             if self._graph is None:
                 if self.path.is_file():
-                    import osmnx as ox
-
-                    self._graph = await asyncio.to_thread(ox.load_graphml, self.path)
+                    try:
+                        import osmnx as ox
+                        self._graph = await asyncio.to_thread(ox.load_graphml, self.path)
+                    except Exception:
+                        raw = await asyncio.to_thread(nx.read_graphml, self.path)
+                        self._graph = nx.MultiDiGraph(raw) if not isinstance(raw, nx.MultiDiGraph) else raw
                 else:
-                    self._graph = nx.MultiDiGraph()
+                    from app.core.bengaluru_network import create_default_bengaluru_graph
+                    self._graph = create_default_bengaluru_graph()
+                    try:
+                        self.path.parent.mkdir(parents=True, exist_ok=True)
+                        await asyncio.to_thread(nx.write_graphml, self._graph, self.path)
+                    except Exception:
+                        pass
             return self._graph
 
     async def build(

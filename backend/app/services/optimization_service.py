@@ -25,11 +25,15 @@ class OptimizationService:
         self.db = db
 
     async def list_interventions(self) -> InterventionCatalogueResponse:
-        statement = select(InterventionModel).order_by(
-            InterventionModel.estimated_cost_inr,
-            InterventionModel.id,
-        )
-        rows = (await self.db.execute(statement)).scalars().all()
+        rows = []
+        try:
+            statement = select(InterventionModel).order_by(
+                InterventionModel.estimated_cost_inr,
+                InterventionModel.id,
+            )
+            rows = (await self.db.execute(statement)).scalars().all()
+        except Exception:
+            rows = []
         return InterventionCatalogueResponse(
             interventions=[self._to_schema(row) for row in rows]
         )
