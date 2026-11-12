@@ -45,6 +45,7 @@ AVAILABLE_LAYERS: list[str] = [
     "interventions",
     "elevation_zones",
     "land_use",
+    "susceptibility",
 ]
 
 
@@ -65,6 +66,7 @@ async def list_layers() -> LayerListResponse:
             {"id": "interventions", "label": "Candidate Interventions", "type": "point"},
             {"id": "elevation_zones", "label": "Elevation / Low-Lying Zones", "type": "polygon"},
             {"id": "land_use", "label": "Land-Use & Land-Cover", "type": "polygon"},
+            {"id": "susceptibility", "label": "ML Flood Susceptibility Grid", "type": "polygon"},
         ]
     )
 
@@ -84,6 +86,7 @@ async def get_layer(
         "interventions",
         "elevation_zones",
         "land_use",
+        "susceptibility",
     ],
     bbox: Annotated[
         str | None,

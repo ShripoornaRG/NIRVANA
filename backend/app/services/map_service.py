@@ -19,6 +19,7 @@ from app.models.models import (
     LandUse,
     RoadSegment,
     StormwaterDrain,
+    SusceptibilityCell,
     WaterBody,
 )
 from app.schemas.map_layers import GeoJSONFeature, GeoJSONFeatureCollection, GeoJSONGeometry
@@ -66,6 +67,7 @@ _LAYER_MODELS: dict[str, tuple[type[Any], tuple[str, ...]]] = {
         ("elevation_class", "elevation_m", "source", "license"),
     ),
     "land_use": (LandUse, ("land_class", "source", "license")),
+    "susceptibility": (SusceptibilityCell, ("risk_score", "risk_label")),
 }
 
 
@@ -115,6 +117,18 @@ class MapService:
         if layer_id == "facilities":
             statement = statement.order_by(Facility.id)
         rows = (await self.db.execute(statement)).mappings().all()
+
+        if layer_id == "susceptibility" and not rows:
+            from app.services.ml_service import ml_service
+            geojson = ml_service.get_susceptibility_geojson(rain_mm=100.0, bbox=parsed_bbox)
+            features = [
+                GeoJSONFeature(
+                    geometry=GeoJSONGeometry(**f["geometry"]),
+                    properties=f["properties"],
+                )
+                for f in geojson.get("features", [])
+            ]
+            return GeoJSONFeatureCollection(features=features, total_count=len(features))
 
         features = []
         for row in rows:

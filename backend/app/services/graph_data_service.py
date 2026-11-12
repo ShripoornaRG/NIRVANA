@@ -62,4 +62,12 @@ async def enrich_graph(graph: nx.MultiDiGraph, db: AsyncSession) -> nx.MultiDiGr
             values = [value for score in matched for value in score[field]]
             if values and field not in exact_score:
                 data[field] = sum(values) / len(values)
+        if data.get("flood_risk_score") is None and enriched.number_of_nodes() > 0:
+            try:
+                mid_x = (float(enriched.nodes[u]["x"]) + float(enriched.nodes[v]["x"])) / 2.0
+                mid_y = (float(enriched.nodes[u]["y"]) + float(enriched.nodes[v]["y"])) / 2.0
+                from app.services.ml_service import ml_service
+                data["flood_risk_score"] = ml_service.score_road_edge(mid_y, mid_x)
+            except Exception:
+                pass
     return enriched

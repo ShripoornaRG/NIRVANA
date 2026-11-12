@@ -41,6 +41,18 @@ async def export_road_risk_scores(
 
 
 @router.get(
+    "/export/cell-risk-scores",
+    summary="Export ML cell risk scores as CSV",
+)
+async def export_cell_risk_scores(
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download ML 1km grid cell flood risk scores as a CSV file."""
+    service = ReportsService(db)
+    return await service.export_csv("susceptibility_cells")
+
+
+@router.get(
     "/export/scenario/{scenario_id}",
     summary="Export scenario results as JSON",
 )

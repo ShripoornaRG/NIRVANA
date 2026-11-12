@@ -32,6 +32,17 @@ class ReportsService:
         )
 
     async def export_csv(self, dataset: str) -> StreamingResponse:
+        if dataset == "susceptibility_cells":
+            from app.services.ml_service import ml_service
+            df = ml_service.scores_df
+            output = io.StringIO(newline="")
+            df.to_csv(output, index=False)
+            return StreamingResponse(
+                iter([output.getvalue()]),
+                media_type="text/csv",
+                headers={'Content-Disposition': 'attachment; filename="cell_risk_scores.csv"'},
+            )
+
         if dataset != "road_risk_scores":
             raise ValueError(f"Unsupported CSV dataset: {dataset}")
         output = io.StringIO(newline="")

@@ -55,6 +55,16 @@ class RoadNetworkService:
                 else str(osmids) if osmids is not None else None
             )
             length = float(data.get("length", 0.0) or 0.0)
+            risk = data.get("flood_risk_score")
+            if risk is None:
+                try:
+                    from app.services.ml_service import ml_service
+                    mid_x = (float(graph.nodes[u]["x"]) + float(graph.nodes[v]["x"])) / 2.0
+                    mid_y = (float(graph.nodes[u]["y"]) + float(graph.nodes[v]["y"])) / 2.0
+                    risk = ml_service.score_road_edge(mid_y, mid_x)
+                    data["flood_risk_score"] = risk
+                except Exception:
+                    risk = None
             rows_by_id[segment_id] = {
                 "id": segment_id,
                 "osm_id": osm_id,
@@ -64,6 +74,7 @@ class RoadNetworkService:
                 "license": "ODbL-1.0",
                 "length_m": length,
                 "travel_time_s": float(data.get("travel_time", 0.0) or length / 8.33),
+                "flood_risk_score": risk,
                 "geom": from_shape(
                     shape(graph_edge_geometry(graph, u, v, data)),
                     srid=4326,
@@ -82,6 +93,7 @@ class RoadNetworkService:
                     "license": statement.excluded.license,
                     "length_m": statement.excluded.length_m,
                     "travel_time_s": statement.excluded.travel_time_s,
+                    "flood_risk_score": statement.excluded.flood_risk_score,
                     "geom": statement.excluded.geom,
                 },
             )
