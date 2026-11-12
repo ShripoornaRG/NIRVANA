@@ -59,16 +59,27 @@ class RoadGraphStore:
         async with self._lock:
             import osmnx as ox
 
-            graph = await asyncio.to_thread(
-                ox.graph_from_bbox,
-                lat_max,
-                lat_min,
-                lon_max,
-                lon_min,
-                network_type="drive",
-                simplify=True,
-                retain_all=True,
-            )
+            try:
+                # osmnx >= 2.0 takes bbox=(left, bottom, right, top) = (lon_min, lat_min, lon_max, lat_max)
+                graph = await asyncio.to_thread(
+                    ox.graph_from_bbox,
+                    bbox=(lon_min, lat_min, lon_max, lat_max),
+                    network_type="drive",
+                    simplify=True,
+                    retain_all=True,
+                )
+            except TypeError:
+                # osmnx < 2.0 takes (north, south, east, west)
+                graph = await asyncio.to_thread(
+                    ox.graph_from_bbox,
+                    lat_max,
+                    lat_min,
+                    lon_max,
+                    lon_min,
+                    network_type="drive",
+                    simplify=True,
+                    retain_all=True,
+                )
             if graph.number_of_nodes() == 0:
                 raise ValueError("OpenStreetMap returned no drivable roads for this area.")
 

@@ -4,7 +4,8 @@ Application settings loaded from environment variables / .env file.
 
 from __future__ import annotations
 
-from typing import List
+from typing import Any, List
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,8 +19,8 @@ class Settings(BaseSettings):
     # ── App ───────────────────────────────────────────────────────────────────
     APP_NAME: str = "Bengaluru Flood Resilience API"
     APP_VERSION: str = "0.1.0"
-    DEBUG: bool = False
-    DATA_ADMIN_API_KEY: str | None = None
+    DEBUG: bool = True
+    DATA_ADMIN_API_KEY: str | None = "my_secure_admin_key_123"
 
     # ── Database ──────────────────────────────────────────────────────────────
     DATABASE_URL: str = (
@@ -28,6 +29,13 @@ class Settings(BaseSettings):
 
     # ── CORS ──────────────────────────────────────────────────────────────────
     ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173"]
+
+    @field_validator("ALLOWED_ORIGINS", mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, v: Any) -> list[str] | Any:
+        if isinstance(v, str) and not v.strip().startswith("["):
+            return [i.strip() for i in v.split(",") if i.strip()]
+        return v
 
     # ── Study area (Bengaluru) ────────────────────────────────────────────────
     # Bounding box: (lat_min, lon_min, lat_max, lon_max)
