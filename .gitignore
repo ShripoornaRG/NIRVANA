@@ -47,6 +47,11 @@ data/processed/
 *.cpg
 *.geojson
 
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
 # Models
 models/*.pkl
 models/*.joblib

@@ -16,6 +16,8 @@ _db_offline_until: float = 0.0
 
 
 async def enrich_graph(graph: nx.MultiDiGraph, db: AsyncSession) -> nx.MultiDiGraph:
+    if getattr(db, "is_offline", False):
+        return graph
     global _db_offline_until
     rows = []
     if time.time() >= _db_offline_until:
