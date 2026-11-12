@@ -64,7 +64,16 @@ class RouteRequest(BaseModel):
     origin: LatLon
     destination: LatLon
     weight: Literal["length", "travel_time"] = "travel_time"
-    scenario: Literal["normal", "mild", "moderate", "severe"] = "normal"
+    scenario: Literal[
+        "normal",
+        "mild",
+        "moderate",
+        "severe",
+        "rain_50",
+        "rain_100",
+        "rain_150",
+        "rain_200",
+    ] = "normal"
 
 
 class RouteResponse(BaseModel):

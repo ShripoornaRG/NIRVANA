@@ -12,7 +12,16 @@ from pydantic import BaseModel, ConfigDict, Field
 class AccessibilityRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
-    scenario: Literal["normal", "mild", "moderate", "severe"] = "normal"
+    scenario: Literal[
+        "normal",
+        "mild",
+        "moderate",
+        "severe",
+        "rain_50",
+        "rain_100",
+        "rain_150",
+        "rain_200",
+    ] = "normal"
     facility_type: str = Field("hospital", description="hospital | fire_station | clinic")
     travel_time_threshold_s: float = Field(
         900.0, gt=0, description="Travel time threshold in seconds (default 15 min)"

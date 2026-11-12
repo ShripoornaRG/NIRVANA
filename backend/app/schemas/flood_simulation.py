@@ -42,7 +42,17 @@ class DisruptedSegment(BaseModel):
 
 
 class SimulationRequest(BaseModel):
-    scenario: Literal["normal", "mild", "moderate", "severe", "custom"] = "mild"
+    scenario: Literal[
+        "normal",
+        "mild",
+        "moderate",
+        "severe",
+        "custom",
+        "rain_50",
+        "rain_100",
+        "rain_150",
+        "rain_200",
+    ] = "mild"
     custom_disruptions: list[DisruptedSegment] = Field(
         default_factory=list,
         description="Required when scenario='custom'; list of manually chosen segments.",

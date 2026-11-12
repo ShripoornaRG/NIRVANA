@@ -17,6 +17,10 @@ SCENARIO_DISRUPTION_FRACTIONS = {
     "mild": 0.1,
     "moderate": 0.25,
     "severe": 0.5,
+    "rain_50": 0.05,
+    "rain_100": 0.15,
+    "rain_150": 0.30,
+    "rain_200": 0.50,
 }
 
 

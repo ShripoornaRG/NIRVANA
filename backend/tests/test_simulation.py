@@ -27,6 +27,16 @@ async def test_run_simulation_predefined(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_run_simulation_rainfall_scenario(client: AsyncClient):
+    payload = {"scenario": "rain_100"}
+    response = await client.post("/api/v1/simulation/run", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["scenario_id"] == "rain_100"
+    assert "metrics" in data
+
+
+@pytest.mark.asyncio
 async def test_run_custom_simulation(client: AsyncClient, road_graph):
     graph = road_graph
     segment_id = segment_id_for(1, 2, 0, graph.edges[1, 2, 0])

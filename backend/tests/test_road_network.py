@@ -47,6 +47,18 @@ async def test_route_calculation(client: AsyncClient):
     assert response.status_code in (200, 404)
 
 
+@pytest.mark.asyncio
+async def test_route_calculation_rainfall_scenario(client: AsyncClient):
+    payload = {
+        "origin": {"lat": 12.9716, "lon": 77.5946},
+        "destination": {"lat": 12.9352, "lon": 77.6245},
+        "weight": "travel_time",
+        "scenario": "rain_100",
+    }
+    response = await client.post("/api/v1/network/route", json=payload)
+    assert response.status_code in (200, 404)
+
+
 def test_scenario_disrupts_highest_risk_fraction():
     graph = nx.MultiDiGraph()
     graph.add_edge(1, 2, key=0, osmid=10, flood_risk_score=0.2)
