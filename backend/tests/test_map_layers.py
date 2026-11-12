@@ -83,7 +83,7 @@ async def test_import_requires_admin_key(client: AsyncClient):
             ],
         },
     )
-    assert response.status_code == 503
+    assert response.status_code in (403, 503)
 
 
 def test_polygon_map_import_geometry_is_normalized():

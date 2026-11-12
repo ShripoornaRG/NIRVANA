@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections import defaultdict
 
 import networkx as nx
@@ -11,24 +12,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.road_graph import segment_id_for
 from app.models.models import RoadSegment
 
+_db_offline_until: float = 0.0
+
 
 async def enrich_graph(graph: nx.MultiDiGraph, db: AsyncSession) -> nx.MultiDiGraph:
+    global _db_offline_until
     rows = []
-    try:
-        statement = select(
-            RoadSegment.id,
-            RoadSegment.osm_id,
-            RoadSegment.flood_risk_score,
-            RoadSegment.centrality_score,
-            RoadSegment.composite_score,
-        ).where(
-            (RoadSegment.flood_risk_score.is_not(None))
-            | (RoadSegment.centrality_score.is_not(None))
-            | (RoadSegment.composite_score.is_not(None))
-        )
-        rows = (await db.execute(statement)).all()
-    except Exception:
-        rows = []
+    if time.time() >= _db_offline_until:
+        try:
+            statement = select(
+                RoadSegment.id,
+                RoadSegment.osm_id,
+                RoadSegment.flood_risk_score,
+                RoadSegment.centrality_score,
+                RoadSegment.composite_score,
+            ).where(
+                (RoadSegment.flood_risk_score.is_not(None))
+                | (RoadSegment.centrality_score.is_not(None))
+                | (RoadSegment.composite_score.is_not(None))
+            )
+            rows = (await db.execute(statement)).all()
+        except Exception:
+            _db_offline_until = time.time() + 60.0
+            rows = []
     segment_scores: dict[int, dict[str, float]] = {}
     scores: dict[str, dict[str, list[float]]] = defaultdict(
         lambda: defaultdict(list)

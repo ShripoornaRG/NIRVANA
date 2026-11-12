@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import time
 from typing import Any
 
 from sqlalchemy import func, select
@@ -27,6 +28,9 @@ from app.schemas.map_layers import GeoJSONFeature, GeoJSONFeatureCollection, Geo
 from app.services.graph_data_service import enrich_graph
 
 logger = logging.getLogger(__name__)
+
+_LAYER_CACHE: dict[str, list[GeoJSONFeature]] = {}
+_db_offline_until: float = 0.0
 
 _LAYER_MODELS: dict[str, tuple[type[Any], tuple[str, ...]]] = {
     "flood_locations": (FloodLocation, ("source", "license", "description", "year_reported")),
@@ -119,11 +123,14 @@ class MapService:
         if layer_id == "facilities":
             statement = statement.order_by(Facility.id)
 
+        global _db_offline_until
         rows = []
-        try:
-            rows = (await self.db.execute(statement)).mappings().all()
-        except Exception as e:
-            logger.debug(f"Database query failed for layer '{layer_id}': {e}. Using reference data.")
+        if time.time() >= _db_offline_until:
+            try:
+                rows = (await self.db.execute(statement)).mappings().all()
+            except Exception as e:
+                _db_offline_until = time.time() + 60.0
+                logger.debug(f"Database query failed for layer '{layer_id}': {e}. Using reference data.")
 
         if not rows:
             return self._fallback_layer(layer_id, parsed_bbox)
@@ -141,6 +148,8 @@ class MapService:
                     properties={name: row[name] for name in property_names},
                 )
             )
+        if parsed_bbox is None:
+            _LAYER_CACHE[layer_id] = features
         return GeoJSONFeatureCollection(features=features, total_count=len(features))
 
     async def get_facilities(
@@ -198,6 +207,8 @@ class MapService:
                     },
                 )
             )
+        if bbox is None:
+            _LAYER_CACHE["facilities"] = features
         return GeoJSONFeatureCollection(features=features, total_count=len(features))
 
     def _fallback_layer(
@@ -206,6 +217,10 @@ class MapService:
         parsed_bbox: tuple[float, float, float, float] | None,
     ) -> GeoJSONFeatureCollection:
         """Serve validated reference layers & ML grid when DB is offline or empty."""
+        if parsed_bbox is None and layer_id in _LAYER_CACHE:
+            cached = _LAYER_CACHE[layer_id]
+            return GeoJSONFeatureCollection(features=cached, total_count=len(cached))
+
         from app.services.ml_service import ml_service, DLAT, DLON
         from app.services.seed_service import (
             CANDIDATE_INTERVENTIONS,
@@ -396,6 +411,8 @@ class MapService:
                     )
                 )
 
+        if parsed_bbox is None:
+            _LAYER_CACHE[layer_id] = features
         return GeoJSONFeatureCollection(features=features, total_count=len(features))
 
     @staticmethod
@@ -430,4 +447,6 @@ class MapService:
                     properties=properties,
                 )
             )
+        if bbox is None:
+            _LAYER_CACHE["roads"] = features
         return GeoJSONFeatureCollection(features=features, total_count=len(features))
