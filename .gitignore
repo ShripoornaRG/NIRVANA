@@ -55,3 +55,6 @@ frontend/dist/
 # Models
 models/*.pkl
 models/*.joblib
+
+# accidental nested clone of the repo
+ml/NIRVANA/
