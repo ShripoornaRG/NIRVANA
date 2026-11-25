@@ -161,6 +161,22 @@ def main():
     ablation = {"pr_auc_without_history": average_precision_score(yte, p_abl),
                 "roc_auc_without_history": roc_auc_score(yte, p_abl)}
 
+    # ---------- Drainage dataset: same model with vs without the drainage-network features ----------
+    feats_nodrain = feature_columns(include_drainage=False)
+    hgb = dict(random_state=SEED, learning_rate=0.06, max_leaf_nodes=31, min_samples_leaf=50)
+    drain_cmp = {}
+    for label, fs in [("with_drainage_network", feats), ("without_drainage_network", feats_nodrain)]:
+        mdl = HistGradientBoostingClassifier(**hgb)
+        oof_d = cross_val_predict(mdl, train[fs], ytr, groups=gtr, cv=cv, method="predict_proba")[:, 1]
+        mdl.fit(train[fs], ytr)
+        p_d = mdl.predict_proba(test[fs])[:, 1]
+        m_d = metrics(yte, p_d, best_f1_threshold(ytr, oof_d))
+        m_d["n_features"] = len(fs)
+        m_d["cv_pr_auc"] = float(average_precision_score(ytr, oof_d))   # 64 training storms, by storm
+        drain_cmp[label] = m_d
+        print(f"{label:26s} CV PR-AUC {m_d['cv_pr_auc']:.3f} | test PR-AUC {m_d['pr_auc']:.3f} "
+              f"ROC-AUC {m_d['roc_auc']:.3f} F1 {m_d['f1']:.3f}")
+
     # ---------- Severity model ----------
     sev = HistGradientBoostingClassifier(random_state=SEED, learning_rate=0.06, max_leaf_nodes=31,
                                          min_samples_leaf=50, class_weight="balanced")
@@ -190,6 +206,7 @@ def main():
             "expected_depth_class": (P * np.arange(4)).sum(axis=1).round(3),
             "confidence_score": confidence_from_proba(P).round(3),
             "pop_density_per_km2": grid.pop_density_per_km2, "dist_hospital_km": grid.dist_hospital_km,
+            "drain_capacity_mm_hr": grid.drain_capacity_mm_hr, "culvert_choke_points": grid.culvert_choke_points,
         }))
     scen = pd.concat(scen_rows, ignore_index=True)
     scen["risk_level"] = pd.cut(scen.flood_probability, [-0.01, 0.1, 0.3, 0.6, 1.0],
@@ -218,7 +235,11 @@ def main():
     joblib.dump({"flood_model": model, "severity_model": sev, "threshold": thr, "features": feats,
                  "model_name": best_name}, os.path.join(OUT_M, "flood_model.joblib"))
 
+    from features import DRAINAGE, DRAINAGE_DERIVED
+    drain_imp = imp[[f for f in DRAINAGE + DRAINAGE_DERIVED if f in imp.index]].sort_values(ascending=False)
     summary = {"best_model": best_name, "test_metrics": results, "ablation": ablation,
+               "drainage_comparison": drain_cmp,
+               "drainage_feature_importance": drain_imp.round(5).to_dict(),
                "severity_report": sev_report, "severity_confusion": sev_cm.tolist(),
                "hotspot_recall_top10pct_100mm": hotspot_hit,
                "hotspot_recall_top10pct_100mm_no_history": hotspot_hit_nohist,
@@ -303,6 +324,34 @@ def main():
     ax.barh(zs.index, zs.mean_flood_prob, color=C_ORANGE)
     ax.set(xlabel="Mean flood probability (100 mm scenario)", title="Zone vulnerability ranking")
     fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "06_zone_ranking.png")); plt.close(fig)
+
+    # 7. Drainage network map + 8. drainage dataset impact
+    seg = pd.read_csv(os.path.join(ROOT, "data", "drainage", "drain_segments.csv"))
+    fig, ax = plt.subplots(1, 2, figsize=(12, 5.2))
+    a = ax[0]
+    for t, c, lw in [("tertiary", "#cbd5e1", 0.5), ("secondary", "#60a5fa", 0.9), ("primary", "#1e3a8a", 2.2)]:
+        s_ = seg[seg.drain_type == t]
+        a.plot(np.c_[s_.start_lon, s_.end_lon, np.full(len(s_), np.nan)].ravel(),
+               np.c_[s_.start_lat, s_.end_lat, np.full(len(s_), np.nan)].ravel(), c=c, lw=lw,
+               label=f"{t} ({s_.length_km.sum():.0f} km)")
+    ch = seg[seg.choke_point == 1]
+    a.scatter((ch.start_lon + ch.end_lon) / 2, (ch.start_lat + ch.end_lat) / 2, s=9, c=C_ORANGE, zorder=3,
+              label=f"culvert choke point ({len(ch)})")
+    a.scatter(hs[:, 1], hs[:, 0], s=16, facecolors="none", edgecolors="#111827", linewidths=0.7,
+              label="BBMP/KSNDMC hotspot", zorder=4)
+    a.set(title="Drainage dataset: storm-water drain network", xlabel="Longitude", ylabel="Latitude")
+    a.set_aspect("equal"); a.legend(frameon=False, fontsize=7, loc="lower left")
+    a = ax[1]
+    labels = ["Without drainage\nnetwork", "With drainage\nnetwork"]
+    keys = ["without_drainage_network", "with_drainage_network"]
+    xs = np.arange(3); w = 0.38
+    for k, (lab, key, c) in enumerate(zip(labels, keys, [C_GREY, C_BLUE])):
+        vals = [drain_cmp[key][m] for m in ("cv_pr_auc", "pr_auc", "f1")]
+        b = a.bar(xs + (k - 0.5) * w, vals, w, color=c, label=lab.replace("\n", " "))
+        a.bar_label(b, fmt="%.3f", fontsize=7)
+    a.set_xticks(xs, ["PR-AUC\n(cross-val, 64 storms)", "PR-AUC\n(test, 16 storms)", "F1\n(test)"]); a.set_ylim(0, 1)
+    a.set(title="Same model with vs without the drainage dataset"); a.legend(frameon=False, fontsize=8)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT_F, "07_drainage_network.png")); plt.close(fig)
 
     print(f"done in {time.time() - t0:.0f}s")
 

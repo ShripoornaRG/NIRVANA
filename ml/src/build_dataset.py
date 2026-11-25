@@ -19,6 +19,7 @@ import os
 import numpy as np
 import pandas as pd
 
+import drainage_data
 from reference_data import FLOOD_HOTSPOTS, LAKES, HOSPITALS, ZONES, CITY_CENTER
 
 SEED = 42
@@ -140,12 +141,7 @@ def build_grid():
     landuse[(green_cover > 0.45) & (landuse != "Peri-urban")] = "Green/Open"
 
     # ---------------- Drainage (BBMP SWD) ----------------
-    core = r < 8.0     # older city core has a more complete drain network than the 110 added villages
-    drain_density = np.clip(np.where(core, 4.2, 2.4) + 0.6 * smooth_noise(x, y, 4)
-                            + 1.5 * np.exp(-(dist_valley / 0.7) ** 2), 0.4, None)        # km/km^2
-    drain_capacity = np.clip(np.where(core, 38, 24) + 5 * smooth_noise(x, y, 5)
-                             + rng.normal(0, 2, n), 10, 60)                                # mm/hr
-    silt_index = np.clip(0.45 + 0.18 * smooth_noise(x, y, 3) + rng.normal(0, 0.05, n), 0, 1)
+    # Built from the segment-level drainage dataset (src/drainage_data.py) after the grid exists.
     lake_encroachment = np.clip(0.35 + 0.2 * smooth_noise(x, y, 7) + 0.02 * r, 0, 1)
 
     # ---------------- Population & infrastructure ----------------
@@ -169,8 +165,6 @@ def build_grid():
         "cell_id": [f"C{i:04d}" for i in range(n)], "lat": la.round(5), "lon": lo.round(5),
         "x_km": x.round(3), "y_km": y.round(3), "zone": zone,
         "elevation_m": elev.round(1), "slope_pct": slope_pct.round(2), "low_lying_m": low_lying_m.round(2),
-        "dist_primary_drain_km": dist_valley.round(3), "drain_density_km_per_km2": drain_density.round(2),
-        "drain_capacity_mm_hr": drain_capacity.round(1), "drain_silt_index": silt_index.round(3),
         "dist_lake_km": dist_lake.round(3), "nearest_lake_area_ha": nearest_lake_area,
         "lakes_within_2km": lakes_within_2km, "lake_area_within_3km_ha": lake_area_within_3km,
         "lake_encroachment_index": lake_encroachment.round(3),
@@ -179,6 +173,13 @@ def build_grid():
         "dist_hospital_km": dist_hospital.round(3), "hospitals_within_3km": hospitals_within_3km,
         "dist_known_hotspot_km": dist_hotspot.round(3), "hist_flood_count_2015_24": hist_flood_count,
     })
+    # ---------------- Drainage network features (drainage dataset) ----------------
+    _, drain_feats = drainage_data.build(grid, np.random.default_rng(SEED + 1))
+    grid = grid.merge(drain_feats, on="cell_id", how="left")
+    front = list(grid.columns[:9])
+    dcols = list(drain_feats.columns[1:])
+    grid = grid[front + dcols + [c for c in grid.columns if c not in front + dcols]]
+
     # hidden (unobserved) drivers used only to simulate outcomes - NOT given to the model
     hidden = {"hotspot_influence": hotspot_influence}
     return grid, hidden
@@ -188,8 +189,11 @@ def simulate_events(grid, hidden, n_events=80):
     """Rainfall events (IMD/KSNDMC-scale) and resulting flooding per cell."""
     x, y = grid.x_km.values, grid.y_km.values
     n = len(grid)
-    dates = pd.to_datetime(rng.choice(pd.date_range("2015-04-01", "2024-11-30"), size=n_events * 4))
-    dates = sorted({d for d in dates if d.month in (4, 5, 6, 7, 8, 9, 10, 11)})[:n_events]
+    # storm days spread over the whole 2015-2024 period (April-November rainy season).
+    # (Earlier version kept only the first 80 sorted dates, so every storm fell in 2015-2019.)
+    days = pd.date_range("2015-04-01", "2024-11-30")
+    days = days[days.month.isin([4, 5, 6, 7, 8, 9, 10, 11])]
+    dates = sorted(pd.to_datetime(rng.choice(days, size=n_events, replace=False)))
     rows = []
     for e, date in enumerate(dates):
         # city-mean 24h rainfall: mostly 15-70 mm, heavy tail to ~200 mm (cf. Sept 2022, Oct 2024 events)
@@ -217,6 +221,13 @@ def simulate_events(grid, hidden, n_events=80):
         z = (-4.6 + 0.075 * overflow * (1 + 0.09 * np.clip(low, 0, None)) + 0.010 * runoff + 0.08 * low
              + 1.3 * lake_over + hidden["hotspot_influence"] * (0.3 + 1.2 * heavy)
              + 0.9 * np.exp(-(g.dist_primary_drain_km / 0.5) ** 2) * heavy - 0.05 * g.slope_pct
+             # drainage network: choke points / encroached drains back up in heavy rain, overloaded
+             # primaries overflow downstream, cells with no drain nearby pool water, lined drains help
+             + 0.35 * np.minimum(g.culvert_choke_points, 3) * heavy
+             + 1.1 * g.drain_encroached_frac * heavy
+             + 0.55 * np.clip(g.primary_load_index - 1, 0, 3) * heavy
+             + 0.5 * np.clip(g.dist_any_drain_km - 0.3, 0, 1.5)
+             - 0.4 * g.drain_lined_frac
              + rng.normal(0, 0.7, n))
         p = 1 / (1 + np.exp(-z))
         flooded = rng.random(n) < p
