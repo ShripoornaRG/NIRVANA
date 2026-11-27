@@ -45,6 +45,8 @@ class SusceptibilityScoreRequest(BaseModel):
     drain_capacity_boost_pct: float = Field(0.0, ge=0.0, le=100.0, description="% increase in drain capacity")
     desilting: bool = Field(False, description="Simulate drain desilting")
     green_cover_increase: float = Field(0.0, ge=0.0, le=0.9, description="Fraction converted to green")
+    fix_choke_points: bool = Field(False, description="Replace undersized culverts and choke points")
+    clear_encroachment: bool = Field(False, description="Remove drain encroachments")
 
 
 class SusceptibilityScoreResponse(BaseModel):
@@ -68,6 +70,8 @@ class WhatIfScenarioRequest(BaseModel):
     drain_capacity_boost_pct: float = Field(0.0, ge=0.0, le=100.0)
     desilting: bool = False
     green_cover_increase: float = Field(0.0, ge=0.0, le=0.5)
+    fix_choke_points: bool = Field(False, description="Replace undersized culverts and choke points")
+    clear_encroachment: bool = Field(False, description="Remove drain encroachments")
     zone: str | None = None
 
 

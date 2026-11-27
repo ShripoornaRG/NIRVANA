@@ -15,6 +15,7 @@ from app.api.v1.endpoints import (
     optimization,
     reports,
     geospatial,
+    drainage,
 )
 
 api_router = APIRouter()
@@ -65,4 +66,10 @@ api_router.include_router(
     geospatial.router,
     prefix="/geospatial",
     tags=["Geospatial Analysis"],
+)
+
+api_router.include_router(
+    drainage.router,
+    prefix="/drainage",
+    tags=["Drainage Network"],
 )

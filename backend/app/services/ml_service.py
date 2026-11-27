@@ -131,6 +131,8 @@ class MLService:
         drain_capacity_boost_pct: float = 0.0,
         desilting: bool = False,
         green_cover_increase: float = 0.0,
+        fix_choke_points: bool = False,
+        clear_encroachment: bool = False,
     ) -> dict[str, Any]:
         """Predict flood susceptibility score and details for any coordinates."""
         nearest = self.get_nearest_cell(lat, lon)
@@ -160,6 +162,8 @@ class MLService:
                     drain_capacity_boost_pct=drain_capacity_boost_pct,
                     desilting=desilting,
                     green_cover_increase=green_cover_increase,
+                    fix_choke_points=fix_choke_points,
+                    clear_encroachment=clear_encroachment,
                     cells=[cell_id],
                 )
                 if not res.empty:
@@ -202,9 +206,15 @@ class MLService:
                 severity = int(r.get("severity_class", 0))
                 conf = float(r.get("confidence_score", 0.85))
 
-        # Apply intervention modifiers if supplied
-        if drain_capacity_boost_pct > 0 or desilting or green_cover_increase > 0:
-            reduction = (drain_capacity_boost_pct * 0.003) + (0.05 if desilting else 0.0) + (green_cover_increase * 0.1)
+        # Apply intervention modifiers if supplied (tabular fallback path)
+        if drain_capacity_boost_pct > 0 or desilting or green_cover_increase > 0 or fix_choke_points or clear_encroachment:
+            reduction = (
+                (drain_capacity_boost_pct * 0.003)
+                + (0.05 if desilting else 0.0)
+                + (green_cover_increase * 0.1)
+                + (0.04 if fix_choke_points else 0.0)
+                + (0.03 if clear_encroachment else 0.0)
+            )
             risk_score = max(0.0, round(risk_score - reduction, 4))
             if risk_score < 0.265:
                 flooded = 0
@@ -351,6 +361,8 @@ class MLService:
         drain_capacity_boost_pct: float = 0.0,
         desilting: bool = False,
         green_cover_increase: float = 0.0,
+        fix_choke_points: bool = False,
+        clear_encroachment: bool = False,
         zone: str | None = None,
     ) -> dict[str, Any]:
         """Evaluate full what-if scenario with before/after comparison."""
@@ -374,6 +386,8 @@ class MLService:
                 drain_capacity_boost_pct=drain_capacity_boost_pct,
                 desilting=desilting,
                 green_cover_increase=green_cover_increase,
+                fix_choke_points=fix_choke_points,
+                clear_encroachment=clear_encroachment,
                 cells=cells,
             )
         else:
@@ -381,8 +395,14 @@ class MLService:
             if cells:
                 base_df = base_df[base_df["cell_id"].isin(cells)]
             sim_df = base_df.copy()
-            if drain_capacity_boost_pct > 0 or desilting or green_cover_increase > 0:
-                reduction = (drain_capacity_boost_pct * 0.003) + (0.05 if desilting else 0.0) + (green_cover_increase * 0.1)
+            if drain_capacity_boost_pct > 0 or desilting or green_cover_increase > 0 or fix_choke_points or clear_encroachment:
+                reduction = (
+                    (drain_capacity_boost_pct * 0.003)
+                    + (0.05 if desilting else 0.0)
+                    + (green_cover_increase * 0.1)
+                    + (0.04 if fix_choke_points else 0.0)
+                    + (0.03 if clear_encroachment else 0.0)
+                )
                 sim_df["flood_probability"] = (sim_df["flood_probability"] - reduction).clip(lower=0.0).round(4)
                 sim_df["flood_predicted"] = (sim_df["flood_probability"] >= 0.265).astype(int)
                 sim_df["people_at_risk"] = (sim_df["flood_probability"] * sim_df["pop_density_per_km2"]).round(0)

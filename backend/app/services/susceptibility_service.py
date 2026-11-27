@@ -106,6 +106,8 @@ class SusceptibilityService:
             drain_capacity_boost_pct=request.drain_capacity_boost_pct,
             desilting=request.desilting,
             green_cover_increase=request.green_cover_increase,
+            fix_choke_points=getattr(request, "fix_choke_points", False),
+            clear_encroachment=getattr(request, "clear_encroachment", False),
         )
         return SusceptibilityScoreResponse(
             lat=res["lat"],
@@ -130,6 +132,8 @@ class SusceptibilityService:
             drain_capacity_boost_pct=request.drain_capacity_boost_pct,
             desilting=request.desilting,
             green_cover_increase=request.green_cover_increase,
+            fix_choke_points=getattr(request, "fix_choke_points", False),
+            clear_encroachment=getattr(request, "clear_encroachment", False),
             zone=request.zone,
         )
         return WhatIfScenarioResponse(
