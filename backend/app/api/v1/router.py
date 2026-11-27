@@ -16,6 +16,8 @@ from app.api.v1.endpoints import (
     reports,
     geospatial,
     drainage,
+    thresholds,
+    risk_analysis,
 )
 
 api_router = APIRouter()
@@ -72,4 +74,16 @@ api_router.include_router(
     drainage.router,
     prefix="/drainage",
     tags=["Drainage Network"],
+)
+
+api_router.include_router(
+    thresholds.router,
+    prefix="/threshold",
+    tags=["Thresholds & Capacity"],
+)
+
+api_router.include_router(
+    risk_analysis.router,
+    prefix="/risk",
+    tags=["Risk Analysis"],
 )
