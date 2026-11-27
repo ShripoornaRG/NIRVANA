@@ -34,6 +34,8 @@ from app.schemas.risk_analysis import (
     MultiDayRainRequest,
     MultiDayRiskResponse,
     OnsetTimingResponse,
+    ReturnPeriodCell,
+    ReturnPeriodResponse,
     RiskCurvePoint,
     RiskCurveResponse,
     VulnerabilityCell,
@@ -651,6 +653,128 @@ class RiskAnalysisService:
             highly_vulnerable_cells=highly_vulnerable,
             zones_ranked=zones_ranked,
             top_vulnerable_cells=top_cells,
+        )
+
+    # ------------------------------------------------------------------
+    # Historical flood return period
+    # ------------------------------------------------------------------
+
+    def return_period(
+        self,
+        zone: str | None = None,
+        top_n: int = 100,
+    ) -> ReturnPeriodResponse:
+        grid = self.ml.grid_df
+        if grid.empty:
+            return ReturnPeriodResponse(
+                total_cells=0,
+                annual_flood_cells=0,
+                frequent_flood_cells=0,
+                median_return_period_years=0.0,
+                zone_summary=[],
+                cells=[],
+            )
+
+        thresh_df = threshold_service._compute_all_thresholds_df()
+        thresh_map = (
+            dict(zip(thresh_df["cell_id"], thresh_df["threshold_rain_mm"]))
+            if not thresh_df.empty
+            else {}
+        )
+
+        df = grid.copy()
+        if zone:
+            df = df[df["zone"] == zone]
+
+        if df.empty:
+            return ReturnPeriodResponse(
+                total_cells=0,
+                annual_flood_cells=0,
+                frequent_flood_cells=0,
+                median_return_period_years=0.0,
+                zone_summary=[],
+                cells=[],
+            )
+
+        records: list[ReturnPeriodCell] = []
+        zone_rows: list[dict[str, Any]] = []
+
+        for _, row in df.iterrows():
+            cid = str(row["cell_id"])
+            hist_cnt = int(row.get("hist_flood_count_2015_24", 0))
+            t_mm = float(thresh_map.get(cid, 150.0))
+
+            # Historical 10-year empirical annual probability (2015-2024)
+            hist_annual = min(0.95, hist_cnt / 10.0)
+            # Rainfall-threshold annual exceedance probability (Bengaluru monsoon ~120mm 90th pct)
+            model_annual = float(np.exp(-((max(0.0, t_mm - 45.0) / 70.0) ** 1.4)))
+            annual_prob = float(np.clip(0.55 * model_annual + 0.45 * hist_annual, 0.02, 0.98))
+
+            ret_yrs = round(1.0 / annual_prob, 2)
+            exp_days = round(annual_prob * 1.4, 2)
+
+            if ret_yrs <= 2.0:
+                band = "Annual (≤2 yr)"
+            elif ret_yrs <= 5.0:
+                band = "Frequent (2–5 yr)"
+            elif ret_yrs <= 15.0:
+                band = "Moderate (5–15 yr)"
+            elif ret_yrs <= 30.0:
+                band = "Rare (15–30 yr)"
+            else:
+                band = "Very Rare (>30 yr)"
+
+            records.append(
+                ReturnPeriodCell(
+                    cell_id=cid,
+                    lat=float(row["lat"]),
+                    lon=float(row["lon"]),
+                    zone=str(row["zone"]),
+                    hist_flood_count_2015_24=hist_cnt,
+                    threshold_rain_mm=round(t_mm, 1),
+                    annual_exceedance_prob=round(annual_prob, 4),
+                    expected_flood_days_per_year=exp_days,
+                    return_period_years=ret_yrs,
+                    return_period_band=band,
+                )
+            )
+            zone_rows.append(
+                {
+                    "zone": str(row["zone"]),
+                    "return_period_years": ret_yrs,
+                    "annual_exceedance_prob": annual_prob,
+                    "expected_flood_days_per_year": exp_days,
+                }
+            )
+
+        records.sort(key=lambda r: (r.return_period_years, -r.hist_flood_count_2015_24))
+
+        all_ret = np.asarray([r.return_period_years for r in records], dtype=float)
+        annual_cnt = sum(1 for r in records if r.return_period_years <= 2.0)
+        freq_cnt = sum(1 for r in records if 2.0 < r.return_period_years <= 5.0)
+
+        z_df = pd.DataFrame(zone_rows)
+        zone_summary: list[dict[str, Any]] = []
+        if not z_df.empty:
+            for z, grp in z_df.groupby("zone"):
+                zone_summary.append(
+                    {
+                        "zone": str(z),
+                        "total_cells": len(grp),
+                        "median_return_period_years": round(float(grp["return_period_years"].median()), 2),
+                        "mean_annual_exceedance_prob": round(float(grp["annual_exceedance_prob"].mean()), 4),
+                        "annual_flood_cells": int((grp["return_period_years"] <= 2.0).sum()),
+                    }
+                )
+            zone_summary.sort(key=lambda x: x["median_return_period_years"])
+
+        return ReturnPeriodResponse(
+            total_cells=len(records),
+            annual_flood_cells=annual_cnt,
+            frequent_flood_cells=freq_cnt,
+            median_return_period_years=round(float(np.median(all_ret)), 2),
+            zone_summary=zone_summary,
+            cells=records[:top_n],
         )
 
 

@@ -255,3 +255,40 @@ class EquityResponse(BaseModel):
     highly_vulnerable_cells: int
     zones_ranked: list[dict[str, Any]]
     top_vulnerable_cells: list[VulnerabilityCell]
+
+
+# ---------------------------------------------------------------------------
+# Historical flood return period
+# ---------------------------------------------------------------------------
+
+
+class ReturnPeriodCell(BaseModel):
+    """Estimated flood return period and annualised flood risk for a cell."""
+
+    cell_id: str
+    lat: float
+    lon: float
+    zone: str
+    hist_flood_count_2015_24: int
+    threshold_rain_mm: float
+    annual_exceedance_prob: float = Field(
+        description="Estimated annual probability (0–1) of exceeding flood threshold"
+    )
+    expected_flood_days_per_year: float
+    return_period_years: float = Field(
+        description="Expected years between flood events (1 / annual_exceedance_prob)"
+    )
+    return_period_band: str = Field(
+        description="Annual (≤2 yr) | Frequent (2–5 yr) | Moderate (5–15 yr) | Rare (15–30 yr) | Very Rare (>30 yr)"
+    )
+
+
+class ReturnPeriodResponse(BaseModel):
+    """City-wide or zone-level flood return period summary."""
+
+    total_cells: int
+    annual_flood_cells: int = Field(description="Cells with return_period_years ≤ 2.0")
+    frequent_flood_cells: int = Field(description="Cells with 2.0 < return_period_years ≤ 5.0")
+    median_return_period_years: float
+    zone_summary: list[dict[str, Any]]
+    cells: list[ReturnPeriodCell]

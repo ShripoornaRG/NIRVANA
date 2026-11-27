@@ -27,6 +27,7 @@ from app.schemas.risk_analysis import (
     MultiDayRainRequest,
     MultiDayRiskResponse,
     OnsetTimingResponse,
+    ReturnPeriodResponse,
     RiskCurveResponse,
 )
 from app.services.risk_analysis_service import risk_analysis_service
@@ -132,3 +133,26 @@ async def get_equity_vulnerability(
     Highlights underserved high-risk communities.
     """
     return risk_analysis_service.equity_vulnerability_index(rain_mm=rain_mm)
+
+
+@router.get(
+    "/return-period",
+    response_model=ReturnPeriodResponse,
+    summary="Historical flood return period & annualised risk",
+)
+async def get_return_period(
+    zone: Annotated[
+        str | None,
+        Query(description="Optional BBMP zone filter"),
+    ] = None,
+    top_n: Annotated[
+        int,
+        Query(ge=1, le=1000, description="Number of cells to return (sorted by shortest return period)"),
+    ] = 100,
+) -> ReturnPeriodResponse:
+    """
+    Estimate the flood return period (years between events) and expected
+    flood days per year for each cell by blending 2015–2024 historical flood
+    counts with the model's rainfall threshold exceedance probability.
+    """
+    return risk_analysis_service.return_period(zone=zone, top_n=top_n)

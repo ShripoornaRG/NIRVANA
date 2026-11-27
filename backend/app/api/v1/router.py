@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     drainage,
     thresholds,
     risk_analysis,
+    live_rainfall,
 )
 
 api_router = APIRouter()
@@ -86,4 +87,10 @@ api_router.include_router(
     risk_analysis.router,
     prefix="/risk",
     tags=["Risk Analysis"],
+)
+
+api_router.include_router(
+    live_rainfall.router,
+    prefix="/live",
+    tags=["Live Rainfall & Alerts"],
 )
