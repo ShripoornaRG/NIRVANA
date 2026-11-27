@@ -56,6 +56,7 @@ class RiskAnalysisService:
 
     def __init__(self) -> None:
         self.ml: MLService = ml_service
+        self._risk_curve_cache: dict[str | None, RiskCurveResponse] = {}
 
     # ------------------------------------------------------------------
     # Helper: run or interpolate scenario DataFrame for any rainfall
@@ -518,6 +519,9 @@ class RiskAnalysisService:
     # ------------------------------------------------------------------
 
     def risk_curve(self, zone: str | None = None) -> RiskCurveResponse:
+        if zone in self._risk_curve_cache:
+            return self._risk_curve_cache[zone]
+
         city_curve: list[RiskCurvePoint] = []
         zone_map: dict[str, list[RiskCurvePoint]] = {}
 
@@ -562,11 +566,13 @@ class RiskAnalysisService:
             for z, pts in sorted(zone_map.items())
         ]
 
-        return RiskCurveResponse(
+        res = RiskCurveResponse(
             rain_values_mm=RISK_CURVE_RAIN_MM,
             city_curve=city_curve,
             zone_curves=zone_curves,
         )
+        self._risk_curve_cache[zone] = res
+        return res
 
     # ------------------------------------------------------------------
     # P2.4: Equity / compound vulnerability index

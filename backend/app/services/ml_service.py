@@ -172,6 +172,25 @@ class MLService:
                     flooded = int(row["flood_predicted"])
                     severity = int(row["severity_class"])
                     conf = float(row["confidence_score"])
+
+                    # Ensure physical monotonicity: mitigation interventions cannot increase risk above baseline
+                    has_intervention = (
+                        drain_capacity_boost_pct > 0
+                        or desilting
+                        or green_cover_increase > 0
+                        or fix_choke_points
+                        or clear_encroachment
+                    )
+                    if has_intervention:
+                        base_res = predictor.scenario(rain_24h_mm=rain_24h_mm, cells=[cell_id])
+                        if not base_res.empty:
+                            base_row = base_res.iloc[0]
+                            base_prob = float(base_row["flood_probability"])
+                            if prob > base_prob:
+                                prob = base_prob
+                                flooded = int(base_row["flood_predicted"])
+                                severity = min(severity, int(base_row["severity_class"]))
+
                     return {
                         "lat": lat,
                         "lon": lon,
