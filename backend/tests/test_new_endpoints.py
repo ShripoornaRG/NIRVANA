@@ -179,3 +179,24 @@ async def test_submit_and_list_field_reports(client: AsyncClient):
     ld = listing.json()
     assert ld["total"] >= 1
     assert any(r["report_id"] == rec["report_id"] for r in ld["reports"])
+
+
+# ── New Layer Exports ────────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_export_new_layers(client: AsyncClient):
+    t_geo = await client.get("/api/v1/reports/export/thresholds?format=geojson")
+    assert t_geo.status_code == 200
+    assert "rainfall_thresholds.geojson" in t_geo.headers.get("content-disposition", "")
+
+    t_csv = await client.get("/api/v1/reports/export/thresholds?format=csv")
+    assert t_csv.status_code == 200
+    assert "threshold_rain_mm" in t_csv.text
+
+    dp_csv = await client.get("/api/v1/reports/export/drain-priority?top_n=20")
+    assert dp_csv.status_code == 200
+    assert "priority_score" in dp_csv.text
+
+    eq_csv = await client.get("/api/v1/reports/export/equity?rain_mm=100")
+    assert eq_csv.status_code == 200
+    assert "vulnerability_index" in eq_csv.text

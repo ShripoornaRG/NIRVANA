@@ -132,3 +132,45 @@ async def list_field_reports(
     Return submitted field flood observations along with the model agreement rate.
     """
     return field_report_service.list_reports(zone=zone, limit=limit)
+
+
+@router.get(
+    "/export/thresholds",
+    summary="Export per-cell rainfall thresholds as GeoJSON or CSV",
+)
+async def export_thresholds(
+    format: Annotated[
+        str,
+        Query(pattern="^(geojson|csv)$", description="Export format: geojson | csv"),
+    ] = "geojson",
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download per-cell critical rainfall thresholds and capacity metrics."""
+    service = ReportsService(db)
+    return await service.export_thresholds(fmt=format)
+
+
+@router.get(
+    "/export/drain-priority",
+    summary="Export prioritised drain maintenance list as CSV",
+)
+async def export_drain_priority(
+    top_n: Annotated[int, Query(ge=1, le=5000)] = 500,
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download ranked storm-water drain segments for BBMP maintenance."""
+    service = ReportsService(db)
+    return await service.export_drain_priority(top_n=top_n)
+
+
+@router.get(
+    "/export/equity",
+    summary="Export compound equity & vulnerability index as CSV",
+)
+async def export_equity(
+    rain_mm: Annotated[float, Query(ge=0.0, le=500.0)] = 100.0,
+    db: AsyncSession = Depends(get_db),
+) -> StreamingResponse:
+    """Download top vulnerable cells combining flood risk, hospital access, and density."""
+    service = ReportsService(db)
+    return await service.export_equity(rain_mm=rain_mm)

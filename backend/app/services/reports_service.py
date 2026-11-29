@@ -131,3 +131,57 @@ class ReportsService:
             media_type="application/json",
             headers={'Content-Disposition': 'attachment; filename="flood_resilience_summary.json"'},
         )
+
+    async def export_thresholds(self, fmt: str = "geojson") -> StreamingResponse:
+        from app.services.threshold_service import threshold_service
+
+        layer = threshold_service.compute_thresholds()
+        if fmt.lower() == "csv":
+            output = io.StringIO(newline="")
+            rows = [f["properties"] for f in layer.features]
+            if rows:
+                writer = csv.DictWriter(output, fieldnames=list(rows[0].keys()))
+                writer.writeheader()
+                writer.writerows(rows)
+            return StreamingResponse(
+                iter([output.getvalue()]),
+                media_type="text/csv",
+                headers={'Content-Disposition': 'attachment; filename="rainfall_thresholds.csv"'},
+            )
+        return StreamingResponse(
+            iter([layer.model_dump_json()]),
+            media_type="application/geo+json",
+            headers={'Content-Disposition': 'attachment; filename="rainfall_thresholds.geojson"'},
+        )
+
+    async def export_drain_priority(self, top_n: int = 500) -> StreamingResponse:
+        from app.services.risk_analysis_service import risk_analysis_service
+
+        res = risk_analysis_service.drain_priority_list(top_n=top_n)
+        output = io.StringIO(newline="")
+        rows = [s.model_dump() for s in res.segments]
+        if rows:
+            writer = csv.DictWriter(output, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={'Content-Disposition': 'attachment; filename="drain_priority.csv"'},
+        )
+
+    async def export_equity(self, rain_mm: float = 100.0) -> StreamingResponse:
+        from app.services.risk_analysis_service import risk_analysis_service
+
+        res = risk_analysis_service.equity_vulnerability_index(rain_mm=rain_mm)
+        output = io.StringIO(newline="")
+        rows = [c.model_dump() for c in res.top_vulnerable_cells]
+        if rows:
+            writer = csv.DictWriter(output, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={'Content-Disposition': 'attachment; filename="equity_vulnerability.csv"'},
+        )
