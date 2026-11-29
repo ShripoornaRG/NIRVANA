@@ -132,3 +132,22 @@ async def test_live_rainfall_and_alerts_override(client: AsyncClient):
     assert ad["alert_level"] in {"GREEN", "YELLOW", "ORANGE", "RED"}
     assert ad["total_cells"] == 881
     assert ad["cells_exceeding_threshold"] > 0
+
+
+# ── Health & Compression ─────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_health_ready_and_gzip(client: AsyncClient):
+    ready = await client.get("/health/ready")
+    assert ready.status_code == 200
+    r = ready.json()
+    assert r["status"] == "ready"
+    assert r["ml_model_loaded"] is True
+    assert r["grid_cells"] == 881
+
+    layer = await client.get(
+        "/api/v1/threshold/layer",
+        headers={"Accept-Encoding": "gzip"},
+    )
+    assert layer.status_code == 200
+    assert layer.headers.get("content-encoding") == "gzip"
