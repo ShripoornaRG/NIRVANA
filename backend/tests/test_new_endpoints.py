@@ -151,3 +151,31 @@ async def test_health_ready_and_gzip(client: AsyncClient):
     )
     assert layer.status_code == 200
     assert layer.headers.get("content-encoding") == "gzip"
+
+
+# ── Field Flood Report Ingestion ─────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_submit_and_list_field_reports(client: AsyncClient):
+    submit = await client.post(
+        "/api/v1/reports/submit",
+        json={
+            "lat": 12.9172,
+            "lon": 77.6229,
+            "depth_cm": 35.0,
+            "rain_24h_mm": 150.0,
+            "reporter_type": "field_team",
+            "notes": "Silk Board underpass waterlogging",
+        },
+    )
+    assert submit.status_code == 200
+    rec = submit.json()
+    assert rec["nearest_cell_id"] is not None
+    assert rec["threshold_rain_mm"] is not None
+    assert isinstance(rec["model_agreement"], bool)
+
+    listing = await client.get("/api/v1/reports/live")
+    assert listing.status_code == 200
+    ld = listing.json()
+    assert ld["total"] >= 1
+    assert any(r["report_id"] == rec["report_id"] for r in ld["reports"])

@@ -6,11 +6,19 @@ Allows users to export data and generate summaries.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.schemas.field_reports import (
+    FieldFloodReportCreate,
+    FieldFloodReportListResponse,
+    FieldFloodReportRecord,
+)
+from app.services.field_report_service import field_report_service
 from app.services.reports_service import ReportsService
 
 router = APIRouter()
@@ -94,3 +102,33 @@ async def export_summary(
     """Download network metrics, scenario outputs, and documented assumptions."""
     service = ReportsService(db)
     return await service.export_summary()
+
+
+@router.post(
+    "/submit",
+    response_model=FieldFloodReportRecord,
+    summary="Submit a crowdsourced / field flood observation",
+)
+async def submit_field_report(
+    body: FieldFloodReportCreate,
+) -> FieldFloodReportRecord:
+    """
+    Ingest a field or citizen waterlogging report and cross-check it against
+    the ML model's prediction and rainfall threshold at the nearest grid cell.
+    """
+    return field_report_service.submit_report(body)
+
+
+@router.get(
+    "/live",
+    response_model=FieldFloodReportListResponse,
+    summary="List submitted field flood observations",
+)
+async def list_field_reports(
+    zone: Annotated[str | None, Query(description="Optional BBMP zone filter")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> FieldFloodReportListResponse:
+    """
+    Return submitted field flood observations along with the model agreement rate.
+    """
+    return field_report_service.list_reports(zone=zone, limit=limit)
