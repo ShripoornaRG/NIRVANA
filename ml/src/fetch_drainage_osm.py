@@ -55,7 +55,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     n_ways = n_pts = 0
     counts = {}
-    with open(OUT, "w", newline="") as f:
+    with open(OUT, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["way_id", "waterway", "name", "seq", "lat", "lon"])
         for el in res.get("elements", []):

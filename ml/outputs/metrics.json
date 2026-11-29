@@ -2,46 +2,46 @@
   "best_model": "Gradient Boosting",
   "test_metrics": {
     "Logistic Regression": {
-      "accuracy": 0.9346623155505108,
-      "precision": 0.6320081549439348,
-      "recall": 0.5254237288135594,
-      "f1": 0.5738084220268395,
-      "roc_auc": 0.8700395908897649,
-      "pr_auc": 0.5763637249135392,
-      "brier": 0.08706418284115328,
-      "threshold": 0.7449407882589821,
-      "cv_pr_auc": 0.6342086161285163,
+      "accuracy": 0.9384931895573212,
+      "precision": 0.5683453237410072,
+      "recall": 0.4831804281345566,
+      "f1": 0.5223140495867769,
+      "roc_auc": 0.8560716907556963,
+      "pr_auc": 0.513092657963856,
+      "brier": 0.09448523131410715,
+      "threshold": 0.7384561489768936,
+      "cv_pr_auc": 0.5734014530712184,
       "best_params": {
-        "logisticregression__C": 0.1
+        "logisticregression__C": 0.01
       }
     },
     "Random Forest": {
-      "accuracy": 0.9337400681044268,
-      "precision": 0.617816091954023,
-      "recall": 0.5466101694915254,
-      "f1": 0.5800359712230215,
-      "roc_auc": 0.8622236708116592,
-      "pr_auc": 0.5819212571469605,
-      "brier": 0.061227882846678135,
-      "threshold": 0.56987113331752,
-      "cv_pr_auc": 0.6475557975398796,
+      "accuracy": 0.9397701475595914,
+      "precision": 0.5795180722891566,
+      "recall": 0.49031600407747195,
+      "f1": 0.5311982330204307,
+      "roc_auc": 0.8457564483866742,
+      "pr_auc": 0.5208027947278562,
+      "brier": 0.06726267856431808,
+      "threshold": 0.6682761543958682,
+      "cv_pr_auc": 0.5952926529671098,
       "best_params": {
         "n_estimators": 150,
-        "min_samples_leaf": 10,
-        "max_features": 0.4,
+        "min_samples_leaf": 20,
+        "max_features": "sqrt",
         "max_depth": null
       }
     },
     "Gradient Boosting": {
-      "accuracy": 0.9353717366628831,
-      "precision": 0.6274881516587678,
-      "recall": 0.5610169491525424,
-      "f1": 0.5923937360178971,
-      "roc_auc": 0.8761789673562157,
-      "pr_auc": 0.6037571670528231,
-      "brier": 0.04838825997579495,
-      "threshold": 0.2994926103099421,
-      "cv_pr_auc": 0.6620435062047374,
+      "accuracy": 0.9414727582292849,
+      "precision": 0.5965346534653465,
+      "recall": 0.49133537206931704,
+      "f1": 0.538848518725545,
+      "roc_auc": 0.8573730074620225,
+      "pr_auc": 0.5401665827367452,
+      "brier": 0.044013350045360604,
+      "threshold": 0.29071659682900514,
+      "cv_pr_auc": 0.6122879742292111,
       "best_params": {
         "min_samples_leaf": 50,
         "max_leaf_nodes": 31,
@@ -52,205 +52,205 @@
     }
   },
   "ablation": {
-    "pr_auc_without_history": 0.6004880956399875,
-    "roc_auc_without_history": 0.8740650146185784
+    "pr_auc_without_history": 0.5380708336695982,
+    "roc_auc_without_history": 0.8585403645241284
   },
   "drainage_comparison": {
     "with_drainage_network": {
-      "accuracy": 0.9349460839954598,
-      "precision": 0.6200913242009133,
-      "recall": 0.5754237288135593,
-      "f1": 0.5969230769230769,
-      "roc_auc": 0.8753844922340442,
-      "pr_auc": 0.6024943706888458,
-      "brier": 0.04843243856803405,
-      "threshold": 0.29577820021234724,
+      "accuracy": 0.940550510783201,
+      "precision": 0.5844155844155844,
+      "recall": 0.5045871559633027,
+      "f1": 0.5415754923413567,
+      "roc_auc": 0.8575885398631956,
+      "pr_auc": 0.5408069509536463,
+      "brier": 0.04398355514812829,
+      "threshold": 0.2786454511123022,
       "n_features": 43,
-      "cv_pr_auc": 0.6791494102995469
+      "cv_pr_auc": 0.6289114705008244
     },
     "without_drainage_network": {
-      "accuracy": 0.9319665153234961,
-      "precision": 0.6084396467124632,
-      "recall": 0.5254237288135594,
-      "f1": 0.5638926784902228,
-      "roc_auc": 0.8638110463437807,
-      "pr_auc": 0.5746419508710766,
-      "brier": 0.05056476385368817,
-      "threshold": 0.3259690179639193,
+      "accuracy": 0.9375709421112373,
+      "precision": 0.5638432364096081,
+      "recall": 0.454638124362895,
+      "f1": 0.5033860045146726,
+      "roc_auc": 0.8473758949588502,
+      "pr_auc": 0.4954550415479583,
+      "brier": 0.04646179970305316,
+      "threshold": 0.30204224046159256,
       "n_features": 27,
-      "cv_pr_auc": 0.6392580219306305
+      "cv_pr_auc": 0.5634911709732615
     }
   },
   "drainage_feature_importance": {
-    "dist_primary_drain_km": 0.00708,
-    "drain_backflow_index": 0.00625,
-    "drain_encroached_frac": 0.00276,
-    "primary_load_index": 0.00119,
-    "drain_silt_index": 0.00106,
-    "drain_len_primary_km": 0.00033,
-    "years_since_desilting": 0.00029,
-    "drain_capacity_mm_hr": 0.00019,
-    "drain_lined_frac": 8e-05,
-    "culvert_choke_points": 2e-05,
-    "drain_len_secondary_km": -4e-05,
-    "drain_len_tertiary_km": -7e-05,
-    "drain_density_km_per_km2": -0.00032,
-    "choke_heavy_rain": -0.00037,
-    "dist_any_drain_km": -0.00046
+    "choke_heavy_rain": 0.00594,
+    "dist_primary_drain_km": 0.00245,
+    "primary_load_index": 0.00091,
+    "drain_encroached_frac": 0.00073,
+    "drain_lined_frac": 0.00048,
+    "drain_capacity_mm_hr": 0.00035,
+    "drain_len_primary_km": 0.00026,
+    "drain_silt_index": 0.00013,
+    "culvert_choke_points": 0.0,
+    "drain_len_tertiary_km": -2e-05,
+    "drain_backflow_index": -3e-05,
+    "drain_density_km_per_km2": -0.00019,
+    "years_since_desilting": -0.00047,
+    "dist_any_drain_km": -0.00079,
+    "drain_len_secondary_km": -0.00213
   },
   "severity_report": {
     "none": {
-      "precision": 0.9772436483275453,
-      "recall": 0.8278878909879219,
-      "f1-score": 0.8963869561572638,
-      "support": 12916.0
+      "precision": 0.976721629485936,
+      "recall": 0.8446054136484941,
+      "f1-score": 0.9058717697088648,
+      "support": 13115.0
     },
     "minor": {
-      "precision": 0.10732617825478301,
-      "recall": 0.42357274401473294,
-      "f1-score": 0.1712583767684289,
-      "support": 543.0
+      "precision": 0.10416666666666667,
+      "recall": 0.3919694072657744,
+      "f1-score": 0.16459253311922922,
+      "support": 523.0
     },
     "moderate": {
-      "precision": 0.3881019830028329,
-      "recall": 0.7080103359173127,
-      "f1-score": 0.5013723696248856,
-      "support": 387.0
+      "precision": 0.33212341197822143,
+      "recall": 0.6443661971830986,
+      "f1-score": 0.43832335329341315,
+      "support": 284.0
     },
     "severe": {
-      "precision": 0.6557377049180327,
-      "recall": 0.8,
-      "f1-score": 0.7207207207207207,
-      "support": 250.0
+      "precision": 0.5550847457627118,
+      "recall": 0.7528735632183908,
+      "f1-score": 0.6390243902439025,
+      "support": 174.0
     },
-    "accuracy": 0.8085272417707151,
+    "accuracy": 0.822644721906924,
     "macro avg": {
-      "precision": 0.5321023786257985,
-      "recall": 0.689867742729992,
-      "f1-score": 0.5724346058178247,
+      "precision": 0.49202411347338404,
+      "recall": 0.6584536453289395,
+      "f1-score": 0.5369530115913524,
       "support": 14096.0
     },
     "weighted avg": {
-      "precision": 0.9218563401136867,
-      "recall": 0.8085272417707151,
-      "f1-score": 0.8544933677310931,
+      "precision": 0.9261557273084025,
+      "recall": 0.822644721906924,
+      "f1-score": 0.8656543864068451,
       "support": 14096.0
     }
   },
   "severity_confusion": [
     [
-      10693,
-      1861,
-      320,
-      42
+      11077,
+      1725,
+      272,
+      41
     ],
     [
-      249,
-      230,
-      62,
+      263,
+      205,
+      53,
       2
     ],
     [
-      0,
-      52,
-      274,
-      61
+      1,
+      38,
+      183,
+      62
     ],
     [
       0,
       0,
-      50,
-      200
+      43,
+      131
     ]
   ],
-  "hotspot_recall_top10pct_100mm": 0.65,
-  "hotspot_recall_top10pct_100mm_no_history": 0.475,
+  "hotspot_recall_top10pct_100mm": 0.5,
+  "hotspot_recall_top10pct_100mm_no_history": 0.325,
   "zone_summary_100mm": [
     {
+      "zone": "Bommanahalli",
+      "mean_flood_prob": 0.152,
+      "high_risk_cells": 15
+    },
+    {
       "zone": "Mahadevapura",
-      "mean_flood_prob": 0.169,
-      "high_risk_cells": 18
+      "mean_flood_prob": 0.133,
+      "high_risk_cells": 16
     },
     {
       "zone": "RR Nagar",
-      "mean_flood_prob": 0.162,
-      "high_risk_cells": 11
-    },
-    {
-      "zone": "Yelahanka",
-      "mean_flood_prob": 0.161,
-      "high_risk_cells": 9
-    },
-    {
-      "zone": "Bommanahalli",
-      "mean_flood_prob": 0.161,
-      "high_risk_cells": 19
-    },
-    {
-      "zone": "East",
-      "mean_flood_prob": 0.142,
-      "high_risk_cells": 11
-    },
-    {
-      "zone": "South",
-      "mean_flood_prob": 0.141,
-      "high_risk_cells": 6
-    },
-    {
-      "zone": "Dasarahalli",
-      "mean_flood_prob": 0.134,
-      "high_risk_cells": 5
+      "mean_flood_prob": 0.126,
+      "high_risk_cells": 17
     },
     {
       "zone": "West",
+      "mean_flood_prob": 0.125,
+      "high_risk_cells": 7
+    },
+    {
+      "zone": "Yelahanka",
+      "mean_flood_prob": 0.122,
+      "high_risk_cells": 8
+    },
+    {
+      "zone": "South",
       "mean_flood_prob": 0.12,
-      "high_risk_cells": 4
+      "high_risk_cells": 1
+    },
+    {
+      "zone": "East",
+      "mean_flood_prob": 0.116,
+      "high_risk_cells": 8
+    },
+    {
+      "zone": "Dasarahalli",
+      "mean_flood_prob": 0.111,
+      "high_risk_cells": 8
     }
   ],
   "feature_importance": {
-    "excess_over_drain_mm_hr": 0.30611,
-    "rain_24h_mm": 0.0823,
-    "low_lying_m": 0.04407,
-    "dist_known_hotspot_km": 0.01052,
-    "peak_hourly_mm": 0.00775,
-    "dist_primary_drain_km": 0.00708,
-    "drain_backflow_index": 0.00625,
-    "lake_overflow_index": 0.00483,
-    "runoff_index": 0.00362,
-    "drain_encroached_frac": 0.00276,
-    "hist_flood_count_2015_24": 0.00158,
-    "primary_load_index": 0.00119,
-    "drain_silt_index": 0.00106,
-    "drain_len_primary_km": 0.00033,
-    "years_since_desilting": 0.00029,
-    "green_cover_frac": 0.00022,
-    "drain_capacity_mm_hr": 0.00019,
-    "drain_lined_frac": 8e-05,
-    "month": 8e-05,
-    "lake_area_within_3km_ha": 7e-05,
-    "road_density_km_per_km2": 4e-05,
-    "slope_pct": 3e-05,
-    "culvert_choke_points": 2e-05,
-    "lu_IT Park": 1e-05,
-    "lake_encroachment_index": 1e-05,
-    "impervious_frac": 0.0,
+    "excess_over_drain_mm_hr": 0.28483,
+    "rain_24h_mm": 0.09121,
+    "low_lying_m": 0.04587,
+    "dist_known_hotspot_km": 0.02033,
+    "choke_heavy_rain": 0.00594,
+    "runoff_index": 0.00472,
+    "lake_overflow_index": 0.00309,
+    "hist_flood_count_2015_24": 0.00258,
+    "dist_primary_drain_km": 0.00245,
+    "primary_load_index": 0.00091,
+    "drain_encroached_frac": 0.00073,
+    "drain_lined_frac": 0.00048,
+    "slope_pct": 0.00047,
+    "lake_encroachment_index": 0.00041,
+    "drain_capacity_mm_hr": 0.00035,
+    "drain_len_primary_km": 0.00026,
+    "dist_lake_km": 0.00024,
+    "antecedent_3day_mm": 0.00021,
+    "elevation_m": 0.00021,
+    "nearest_lake_area_ha": 0.00018,
+    "pop_density_per_km2": 0.00015,
+    "drain_silt_index": 0.00013,
+    "road_density_km_per_km2": 0.0001,
+    "impervious_frac": 1e-05,
+    "culvert_choke_points": 0.0,
+    "monsoon_peak": 0.0,
+    "lakes_within_2km": 0.0,
+    "lu_Commercial": 0.0,
     "lu_Residential": 0.0,
     "lu_Green/Open": 0.0,
     "lu_Industrial": 0.0,
-    "lu_Commercial": 0.0,
-    "monsoon_peak": 0.0,
-    "lakes_within_2km": 0.0,
-    "pop_density_per_km2": -1e-05,
-    "drain_len_secondary_km": -4e-05,
-    "antecedent_3day_mm": -4e-05,
-    "drain_len_tertiary_km": -7e-05,
-    "nearest_lake_area_ha": -8e-05,
-    "lu_Peri-urban": -0.00012,
-    "dist_lake_km": -0.00015,
-    "elevation_m": -0.00019,
-    "drain_density_km_per_km2": -0.00032,
-    "choke_heavy_rain": -0.00037,
-    "dist_any_drain_km": -0.00046
+    "lu_IT Park": 0.0,
+    "lu_Peri-urban": 0.0,
+    "drain_len_tertiary_km": -2e-05,
+    "drain_backflow_index": -3e-05,
+    "lake_area_within_3km_ha": -8e-05,
+    "green_cover_frac": -0.00019,
+    "drain_density_km_per_km2": -0.00019,
+    "month": -0.00041,
+    "years_since_desilting": -0.00047,
+    "peak_hourly_mm": -0.00052,
+    "dist_any_drain_km": -0.00079,
+    "drain_len_secondary_km": -0.00213
   },
   "n_train_rows": 56384,
   "n_test_rows": 14096
